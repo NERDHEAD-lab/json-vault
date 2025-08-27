@@ -17,6 +17,11 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <spring-boot.version>3.5.5</spring-boot.version>
+
+        <!-- [SECURITY] Override (from 10.16.1.1) to fix CVE-2022-46337 (LDAP auth bypass). -->
+        <derby.version>10.17.1.0</derby.version>
+        <!-- [SECURITY] Override (from 3.17.0) to fix CVE-2025-48924 (Denial of Service vulnerability). -->
+        <commons-lang3.version>3.18.0</commons-lang3.version>
     </properties>
 
     <dependencyManagement>
