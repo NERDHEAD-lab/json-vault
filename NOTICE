@@ -1,0 +1,11 @@
+JSON Vault
+Copyright 2025 NERDHEAD-lab
+
+JSON Vault is a Pastebin-inspired platform for JSON data.
+It allows pasting, validating, storing, and sharing JSON documents with schema validation.
+
+This product includes software developed by NERDHEAD-lab (https://github.com/NERDHEAD-lab).
+
+Third-Party Notices:
+- Spring Boot (https://spring.io/projects/spring-boot), licensed under Apache License 2.0
+- Jackson (https://github.com/FasterXML/jackson), licensed under Apache License 2.0
