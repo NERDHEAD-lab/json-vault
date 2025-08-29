@@ -5,9 +5,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 
 import java.net.URI;
 import java.util.List;
@@ -20,7 +19,9 @@ import java.util.List;
 )
 //@JsonIgnoreProperties(value = {"$schema"})
 public class ServerConfig {
+    @Valid
     private Defaults defaults;
+    @Valid
     private List<Component> components;
 
     // @formatter:off
@@ -56,7 +57,9 @@ public class ServerConfig {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Defaults {
+        @Valid
         private RegisterConfig register;
+        @Valid
         private AccessConfig access;
 
         // @formatter:off
@@ -72,10 +75,10 @@ public class ServerConfig {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Component {
         @Schema(
-                description = "Indicates whether this component is active and should be processed by the server.",
-                defaultValue = "true"
+                description = "Indicates whether this component is active and should be processed by the server."
         )
-        private boolean enabled = true;
+        @NotNull
+        private boolean enabled;
         @Schema(
                 description = "A unique identifier for the component",
                 example = "user-data"
@@ -110,6 +113,7 @@ public class ServerConfig {
         @Pattern(regexp = "^(https?|file)://.*")
         private URI schemaRef;
 
+        @Valid
         @Schema(
                 description = """
                               Configuration settings related to data registration.
@@ -132,6 +136,7 @@ public class ServerConfig {
                               
                               """
         )
+        @Valid
         private AccessConfig access;
 
         // @formatter:off
@@ -186,6 +191,7 @@ public class ServerConfig {
         )
         private PasswordRequired passwordRequired = PasswordRequired.OPTIONAL;
         //        private SchemaValidation schemaValidation;
+        @Valid
         private RateLimit rateLimit;
 
         // @formatter:off
@@ -206,6 +212,7 @@ public class ServerConfig {
                 defaultValue = "true"
         )
         private boolean ownerOnly = true;
+        @Valid
         private RateLimit rateLimit;
 
         // @formatter:off
