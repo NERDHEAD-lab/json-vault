@@ -15,6 +15,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Configuration
 public class GlobalConfiguration {
     @Bean
@@ -39,7 +42,21 @@ public class GlobalConfiguration {
     @Bean
     public ServerConfig jsonVaultServerConfig(ObjectMapper objectMapper) {
         try (var in = serverConfigResource.getInputStream()) {
-            return objectMapper.readValue(in, ServerConfig.class);
+            ServerConfig cfg = objectMapper.readValue(in, ServerConfig.class);
+
+            Set<String> seenId = new HashSet<>();
+            Set<String> seenPath = new HashSet<>();
+            for (var c : cfg.getComponents()) {
+                if (!seenId.add(c.getId())) {
+                    throw new IllegalStateException("Duplicate component id: " + c.getId());
+                }
+
+                if (!seenPath.add(c.getPath())) {
+                    throw new IllegalStateException("Duplicate component basePath: " + c.getPath());
+                }
+            }
+
+            return cfg;
         } catch (Exception e) {
             throw new IllegalStateException("Failed to load serverConfig.json from classpath", e);
         }
