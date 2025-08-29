@@ -9,11 +9,15 @@ import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidatio
 import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidationOption;
 import com.github.victools.jsonschema.module.swagger2.Swagger2Module;
 import com.networknt.schema.*;
+import kr.nerdlab.vault.core.schema.annotation.SchemaCondition;
+import kr.nerdlab.vault.core.schema.annotation.SchemaProperty;
 import kr.nerdlab.vault.core.schema.dialect.JsonSchemaDialect;
 
 import java.net.URI;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
     private final String[] KEY_PRIORITIES = new String[]{
@@ -35,7 +39,7 @@ public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
 
     public JsonSchemaFacadeImpl(ObjectMapper objectMapper, JsonSchemaDialect dialect) {
         this.objectMapper = objectMapper;
-        SchemaGeneratorConfig config = new SchemaGeneratorConfigBuilder(dialect.victools(), OptionPreset.PLAIN_JSON)
+        SchemaGeneratorConfigBuilder schemaGeneratorConfigBuilder = new SchemaGeneratorConfigBuilder(dialect.victools(), OptionPreset.PLAIN_JSON)
                 .with(
                         Option.DEFINITIONS_FOR_ALL_OBJECTS,
 //                        Option.DEFINITION_FOR_MAIN_SCHEMA,
@@ -47,8 +51,13 @@ public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
                         JakartaValidationOption.INCLUDE_PATTERN_EXPRESSIONS
                 ))
                 .with(new Swagger2Module())
-                .withObjectMapper(objectMapper)
-                .build();
+                .withObjectMapper(objectMapper);
+
+
+        schemaGeneratorConfigBuilder.forTypesInGeneral()
+                .withTypeAttributeOverride(new SchemaConditionAttributeOverride());
+
+        SchemaGeneratorConfig config = schemaGeneratorConfigBuilder.build();
 
         this.schemaGenerator = new SchemaGenerator(config);
         this.factory = JsonSchemaFactory.builder(JsonSchemaFactory.getInstance(dialect.networknt()))
@@ -102,6 +111,54 @@ public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
             return arrayNode;
         } else {
             return schemaNode;
+        }
+    }
+
+    static class SchemaConditionAttributeOverride implements TypeAttributeOverrideV2 {
+
+        @Override
+        public void overrideTypeAttributes(ObjectNode schemaNode, TypeScope scope, SchemaGenerationContext context) {
+            SchemaCondition annotation = scope.getContext().getTypeAnnotationConsideringHierarchy(scope.getType(), SchemaCondition.class);
+            if (annotation == null) {
+                return;
+            }
+            ObjectNode conditionParentNode;
+            if (schemaNode.has(context.getKeyword(SchemaKeyword.TAG_IF))
+                    || schemaNode.has(context.getKeyword(SchemaKeyword.TAG_THEN))
+                    || schemaNode.has(context.getKeyword(SchemaKeyword.TAG_ELSE))) {
+                // add via allOf to avoid conflicts
+                conditionParentNode = schemaNode.withArray(context.getKeyword(SchemaKeyword.TAG_ALLOF)).addObject();
+            } else {
+                conditionParentNode = schemaNode;
+            }
+
+            this.populate(conditionParentNode.putObject(context.getKeyword(SchemaKeyword.TAG_IF)), annotation.ifFulFilled(), context);
+            if (annotation.thenExpect().length > 0) {
+                ObjectNode thenNode = conditionParentNode.putObject(context.getKeyword(SchemaKeyword.TAG_THEN));
+                Stream.of(annotation.thenExpect()).forEach(thenCondition -> this.populate(thenNode, thenCondition, context));
+            }
+            if (annotation.elseExpect().length > 0) {
+                ObjectNode elseNode = conditionParentNode.putObject(context.getKeyword(SchemaKeyword.TAG_ELSE));
+                Stream.of(annotation.elseExpect()).forEach(elseCondition -> this.populate(elseNode, elseCondition, context));
+            }
+        }
+
+        private void populate(ObjectNode node, SchemaProperty propertyAnnotation, SchemaGenerationContext context) {
+            // mark reference property as required
+            node.withArray(context.getKeyword(SchemaKeyword.TAG_REQUIRED)).add(propertyAnnotation.name());
+            // check additional requirement
+            ObjectNode propertyNode = this.withObject(
+                    this.withObject(node, context.getKeyword(SchemaKeyword.TAG_PROPERTIES)),
+                    propertyAnnotation.name());
+            if (!Objects.equals(propertyAnnotation.constValue(), "")) {
+                propertyNode.put(context.getKeyword(SchemaKeyword.TAG_CONST), propertyAnnotation.constValue());
+            } else if (!Objects.equals(propertyAnnotation.pattern(), "")) {
+                propertyNode.put(context.getKeyword(SchemaKeyword.TAG_PATTERN), propertyAnnotation.pattern());
+            }
+        }
+
+        private ObjectNode withObject(ObjectNode node, String keyword) {
+            return node.has(keyword) ? (ObjectNode) node.get(keyword) : node.putObject(keyword);
         }
     }
 }

@@ -54,6 +54,16 @@ public class ServerConfig {
     @Data
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
+    @SchemaCondition(
+            ifFulFilled = @SchemaProperty(
+                    name = "access.ownerOnly",
+                    constValue = "true"
+            ),
+            thenExpect = @SchemaProperty(
+                    name = "register.authorizationRequired",
+                    constValue = "true"
+            )
+    )
     public static class Defaults {
         @Valid
         private RegisterConfig register;
@@ -64,6 +74,16 @@ public class ServerConfig {
     @Data
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
+    @SchemaCondition(
+            ifFulFilled = @SchemaProperty(
+                    name = "access.ownerOnly",
+                    constValue = "true"
+            ),
+            thenExpect = @SchemaProperty(
+                    name = "register.authorizationRequired",
+                    constValue = "true"
+            )
+    )
     public static class Component {
         @Schema(
                 description = "Indicates whether this component is active and should be processed by the server."
