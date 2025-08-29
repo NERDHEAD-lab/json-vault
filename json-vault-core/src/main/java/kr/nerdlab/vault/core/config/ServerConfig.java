@@ -6,11 +6,16 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import lombok.Data;
 
 import java.net.URI;
 import java.util.List;
 
+@Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Schema(
@@ -23,14 +28,6 @@ public class ServerConfig {
     private Defaults defaults;
     @Valid
     private List<Component> components;
-
-    // @formatter:off
-    public Defaults getDefaults() { return defaults; }
-    public void setDefaults(Defaults defaults) { this.defaults = defaults; }
-
-    public List<Component> getComponents() { return components; }
-    public void setComponents(List<Component> components) { this.components = components; }
-    // @formatter:on
 
     @AssertTrue
     private boolean isUniqueComponentIds() {
@@ -54,6 +51,7 @@ public class ServerConfig {
 
     // ---- inner types ---- //
 
+    @Data
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Defaults {
@@ -61,16 +59,9 @@ public class ServerConfig {
         private RegisterConfig register;
         @Valid
         private AccessConfig access;
-
-        // @formatter:off
-        public RegisterConfig getRegister() { return register; }
-        public void setRegister(RegisterConfig register) { this.register = register; }
-
-        public AccessConfig getAccess() { return access; }
-        public void setAccess(AccessConfig access) { this.access = access; }
-        // @formatter:off
     }
 
+    @Data
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Component {
@@ -99,9 +90,9 @@ public class ServerConfig {
         private String path;
         @Schema(
                 description = """
-                A URI reference to the JSON Schema that defines the structure and validation rules for the data managed by this component.
-                See: https://json-schema.org/
-                """,
+                        A URI reference to the JSON Schema that defines the structure and validation rules for the data managed by this component.
+                        See: https://json-schema.org/
+                        """,
                 example = "https://example.com/schemas/user-data-schema.json",
                 externalDocs = @ExternalDocumentation(
                         description = "JSON Schema Documentation",
@@ -116,51 +107,28 @@ public class ServerConfig {
         @Valid
         @Schema(
                 description = """
-                              Configuration settings related to data registration.
-                              
-                              For example:
-                              - If a component path is `/data/user`,
-                                the corresponding registration endpoint is:
-                                  `POST /data/user`
-                              """
+                        Configuration settings related to data registration.
+                        
+                        For example:
+                        - If a component path is `/data/user`,
+                          the corresponding registration endpoint is:
+                            `POST /data/user`
+                        """
         )
         private RegisterConfig register;
         @Schema(
                 description = """
-                              Configuration settings related to data access.
-                              
-                              For example:
-                              - If a component path is `/data/user`,
-                                the corresponding access endpoint is:
-                                  `GET /data/user/{itemId}`
-                              
-                              """
+                        Configuration settings related to data access.
+                        
+                        For example:
+                        - If a component path is `/data/user`,
+                          the corresponding access endpoint is:
+                            `GET /data/user/{itemId}`
+                        
+                        """
         )
         @Valid
         private AccessConfig access;
-
-        // @formatter:off
-        public boolean isEnabled() { return enabled; }
-        public void setEnabled(boolean enabled) { this.enabled = enabled; }
-
-        public String getId() { return id; }
-        public void setId(String id) { this.id = id; }
-
-        public String getPath() { return path; }
-        public void setPath(String path) { this.path = path; }
-
-        public String getDescription() { return description; }
-        public void setDescription(String description) { this.description = description; }
-
-        public URI getSchemaRef() { return schemaRef; }
-        public void setSchemaRef(URI schemaRef) { this.schemaRef = schemaRef; }
-
-        public RegisterConfig getRegister() { return register; }
-        public void setRegister(RegisterConfig register) { this.register = register; }
-//
-        public AccessConfig getAccess() { return access; }
-        public void setAccess(AccessConfig access) { this.access = access; }
-        // @formatter:on
 
         @AssertTrue
         private boolean isAllowedSchemaRef() {
@@ -173,8 +141,15 @@ public class ServerConfig {
 
     }
 
+    @Data
     public static class RegisterConfig {
-        @Schema(defaultValue = "false")
+        @Schema(
+                description = """
+                        Specifies whether user authentication is required to register data.
+                        If true, required Authorization header with a valid token must be provided.
+                        """,
+                defaultValue = "false"
+        )
         private boolean authorizationRequired = false;
         @Schema(
                 description = """
@@ -192,57 +167,51 @@ public class ServerConfig {
         private PasswordRequired passwordRequired = PasswordRequired.OPTIONAL;
         //        private SchemaValidation schemaValidation;
         @Valid
+        @Schema(
+                description = "Rate limiting configuration for registration requests."
+        )
         private RateLimit rateLimit;
-
-        // @formatter:off
-        public boolean isAuthorizationRequired() { return authorizationRequired; }
-        public void setAuthorizationRequired(boolean authorizationRequired) { this.authorizationRequired = authorizationRequired; }
-
-        public PasswordRequired getPasswordRequired() { return passwordRequired; }
-        public void setPasswordRequired(PasswordRequired passwordRequired) { this.passwordRequired = passwordRequired; }
-
-        public RateLimit getRateLimit() { return rateLimit; }
-        public void setRateLimit(RateLimit rateLimit) { this.rateLimit = rateLimit; }
-        // @formatter:on
     }
 
+    @Data
     public static class AccessConfig {
         @Schema(
-                description = "If true, only the owner of the data can access it. If false, any authenticated user can access the data. only applies when $.register.authorizationRequired is true.",
+                description = """
+                        Restricts access to the data when authorization is required.
+                        - If true: only the data owner can access it.
+                        - If false: any authenticated user can access it.
+                        Applies only when `register.authorizationRequired` is true.
+                        """,
                 defaultValue = "true"
         )
         private boolean ownerOnly = true;
         @Valid
         private RateLimit rateLimit;
-
-        // @formatter:off
-        public boolean isOwnerOnly() { return ownerOnly; }
-        public void setOwnerOnly(boolean ownerOnly) { this.ownerOnly = ownerOnly; }
-
-        public RateLimit getRateLimit() { return rateLimit; }
-        public void setRateLimit(RateLimit rateLimit) { this.rateLimit = rateLimit; }
-        // @formatter:on
     }
 
     // @formatter:off
     public enum PasswordRequired { ALWAYS, NEVER, OPTIONAL }
     // @formatter:on
 
+    @Data
     public static class RateLimit {
-        private boolean enabled = false;
+        @Schema(
+                description = "Indicates whether rate limiting is enabled for this operation.",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        private boolean enabled;
+        @Schema(
+                description = "The maximum number of requests allowed within the specified time window.",
+                example = "10",
+                defaultValue = "10"
+        )
         private int requests = 10;
+        @Schema(
+                description = "The time window in seconds during which the specified number of requests is allowed.",
+                example = "60",
+                defaultValue = "60"
+        )
         private int perSeconds = 60;
-
-        // @formatter:off
-        public int getRequests() { return requests; }
-        public void setRequests(int requests) { this.requests = requests; }
-
-        public boolean isEnabled() { return enabled; }
-        public void setEnabled(boolean enabled) { this.enabled = enabled; }
-
-        public int getPerSeconds() { return perSeconds; }
-        public void setPerSeconds(int perSeconds) { this.perSeconds = perSeconds; }
-        // @formatter:on
     }
 
 }
