@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import jakarta.validation.Validator;
 import kr.nerdlab.vault.core.schema.JsonSchemaFacade;
 import kr.nerdlab.vault.core.schema.JsonSchemaFacadeImpl;
 import kr.nerdlab.vault.core.schema.dialect.JsonSchemaDialect;
@@ -15,11 +16,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 
-import java.util.HashSet;
-import java.util.Set;
-
 @Configuration
 public class GlobalConfiguration {
+    private final Validator validator;
+
+    public GlobalConfiguration(Validator validator) {
+        this.validator = validator;
+    }
+
     @Bean
     public ObjectMapper objectMapper() {
         return JsonMapper.builder()
@@ -44,16 +48,14 @@ public class GlobalConfiguration {
         try (var in = serverConfigResource.getInputStream()) {
             ServerConfig cfg = objectMapper.readValue(in, ServerConfig.class);
 
-            Set<String> seenId = new HashSet<>();
-            Set<String> seenPath = new HashSet<>();
-            for (var c : cfg.getComponents()) {
-                if (!seenId.add(c.getId())) {
-                    throw new IllegalStateException("Duplicate component id: " + c.getId());
+            // validate using jakarta.validation
+            var violations = validator.validate(cfg);
+            if (!violations.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                for (var v : violations) {
+                    sb.append(v.getPropertyPath()).append(" ").append(v.getMessage()).append("; ");
                 }
-
-                if (!seenPath.add(c.getPath())) {
-                    throw new IllegalStateException("Duplicate component basePath: " + c.getPath());
-                }
+                throw new IllegalStateException("Invalid serverConfig.json: " + sb);
             }
 
             return cfg;

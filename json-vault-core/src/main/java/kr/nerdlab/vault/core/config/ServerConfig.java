@@ -31,6 +31,26 @@ public class ServerConfig {
     public void setComponents(List<Component> components) { this.components = components; }
     // @formatter:on
 
+    @AssertTrue
+    private boolean isUniqueComponentIds() {
+        if (components == null || components.isEmpty()) return true;
+        long uniqueCount = components.stream()
+                .map(Component::getId)
+                .distinct()
+                .count();
+        return uniqueCount == components.size();
+    }
+
+    @AssertTrue
+    private boolean isUniqueComponentPaths() {
+        if (components == null || components.isEmpty()) return true;
+        long uniqueCount = components.stream()
+                .map(Component::getPath)
+                .distinct()
+                .count();
+        return uniqueCount == components.size();
+    }
+
     // ---- inner types ---- //
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -128,6 +148,17 @@ public class ServerConfig {
         public AccessConfig getAccess() { return access; }
         public void setAccess(AccessConfig access) { this.access = access; }
         // @formatter:on
+
+        @AssertTrue
+        private boolean isAllowedSchemaRef() {
+            if (this.schemaRef == null) return true;
+            String scheme = this.schemaRef.getScheme();
+            return "http".equalsIgnoreCase(scheme)
+                    || "https".equalsIgnoreCase(scheme)
+                    || "file".equalsIgnoreCase(scheme);
+        }
+
+    }
 
     public static class RegisterConfig {
         @Schema(defaultValue = "false")
