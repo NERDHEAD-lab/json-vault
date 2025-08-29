@@ -16,6 +16,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
+    private final String[] KEY_PRIORITIES = new String[]{
+            "$id", "$schema", "title", "description", "type", "properties", "items", "required", "additionalProperties"
+    };
+
+    private final ObjectMapper objectMapper;
+
     // generator
     private final SchemaGenerator schemaGenerator;
 
@@ -55,7 +61,8 @@ public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
 
     @Override
     public JsonNode generateSchema(Class<?> clazz) {
-        return schemaGenerator.generateSchema(clazz);
+        ObjectNode jsonNodes = schemaGenerator.generateSchema(clazz);
+        return reorderSchemaProperties(jsonNodes);
     }
 
     @Override
@@ -65,6 +72,36 @@ public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
         Set<ValidationMessage> assertions = jsonSchema.validate(jsonData, executionCustomizer);
         if (!assertions.isEmpty()) {
             throw new JsonSchemaValidationException(assertions);
+        }
+    }
+
+
+    private JsonNode reorderSchemaProperties(JsonNode schemaNode) {
+        if (schemaNode.isObject()) {
+            var objectMapper = new ObjectMapper();
+            var reorderedNode = objectMapper.createObjectNode();
+
+            for (String key : KEY_PRIORITIES) {
+                if (schemaNode.has(key)) {
+                    reorderedNode.set(key, schemaNode.get(key));
+                }
+            }
+
+            schemaNode.fieldNames().forEachRemaining(fieldName -> {
+                if (!reorderedNode.has(fieldName)) {
+                    reorderedNode.set(fieldName, schemaNode.get(fieldName));
+                }
+            });
+
+            return reorderedNode;
+        } else if (schemaNode.isArray()) {
+            var arrayNode = objectMapper.createArrayNode();
+            for (JsonNode item : schemaNode) {
+                arrayNode.add(reorderSchemaProperties(item));
+            }
+            return arrayNode;
+        } else {
+            return schemaNode;
         }
     }
 }
