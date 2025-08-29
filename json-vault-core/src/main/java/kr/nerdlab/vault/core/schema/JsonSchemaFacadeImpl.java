@@ -1,0 +1,61 @@
+package kr.nerdlab.vault.core.schema;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.victools.jsonschema.generator.*;
+import com.github.victools.jsonschema.module.jackson.JacksonModule;
+import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidationModule;
+import com.github.victools.jsonschema.module.swagger2.Swagger2Module;
+import com.networknt.schema.*;
+import kr.nerdlab.vault.core.schema.dialect.JsonSchemaDialect;
+
+import java.net.URI;
+import java.util.Set;
+import java.util.function.Consumer;
+
+public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
+    // generator
+    private final SchemaGenerator schemaGenerator;
+
+    // validator
+    private final JsonSchemaFactory factory;
+    private final SchemaValidatorsConfig cfg;
+    private final Consumer<ExecutionContext> executionCustomizer = (executionContext) -> {
+        ;
+        // Custom processing can be done here if needed
+    };
+
+    public JsonSchemaFacadeImpl(ObjectMapper objectMapper, JsonSchemaDialect dialect) {
+        SchemaGeneratorConfig config = new SchemaGeneratorConfigBuilder(objectMapper, dialect.victools(), OptionPreset.PLAIN_JSON)
+                .with(Option.DEFINITIONS_FOR_ALL_OBJECTS)
+                .with(Option.DEFINITION_FOR_MAIN_SCHEMA)
+                .with(Option.PLAIN_DEFINITION_KEYS)
+                .with(new JacksonModule())
+                .with(new JakartaValidationModule())
+                .with(new Swagger2Module())
+                .build();
+
+        this.schemaGenerator = new SchemaGenerator(config);
+        this.factory = JsonSchemaFactory.builder(JsonSchemaFactory.getInstance(dialect.networknt()))
+                .enableSchemaCache(true) // TODO: cache option configurable
+                .build();
+
+        SchemaValidatorsConfig.Builder builder = SchemaValidatorsConfig.builder();
+        this.cfg = builder.build();
+    }
+
+    @Override
+    public JsonNode generateSchema(Class<?> clazz) {
+        return schemaGenerator.generateSchema(clazz);
+    }
+
+    @Override
+    public void validateJsonData(URI schemaURI, JsonNode jsonData) throws JsonSchemaValidationException {
+        JsonSchema jsonSchema = factory.getSchema(SchemaLocation.of(schemaURI.toString()), cfg);
+
+        Set<ValidationMessage> assertions = jsonSchema.validate(jsonData, executionCustomizer);
+        if (!assertions.isEmpty()) {
+            throw new JsonSchemaValidationException(assertions);
+        }
+    }
+}

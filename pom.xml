@@ -30,6 +30,10 @@
         <derby.version>10.17.1.0</derby.version>
         <!-- [SECURITY] Override (from 3.17.0) to fix CVE-2025-48924 (Denial of Service vulnerability). -->
         <commons-lang3.version>3.18.0</commons-lang3.version>
+
+        <victools.jsonschema.version>4.38.0</victools.jsonschema.version>
+        <swagger.annotations.version>2.2.36</swagger.annotations.version>
+        <networknt.json.schema.validator.version>1.5.8</networknt.json.schema.validator.version>
     </properties>
 
     <dependencyManagement>
@@ -47,6 +51,29 @@
                 <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- https://mvnrepository.com/artifact/com.github.victools/jsonschema-generator-bom -->
+            <dependency>
+                <groupId>com.github.victools</groupId>
+                <artifactId>jsonschema-generator-bom</artifactId>
+                <version>${victools.jsonschema.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- https://mvnrepository.com/artifact/io.swagger.core.v3/swagger-annotations -->
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>${swagger.annotations.version}</version>
+            </dependency>
+
+            <!-- https://mvnrepository.com/artifact/com.networknt/json-schema-validator -->
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${networknt.json.schema.validator.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
