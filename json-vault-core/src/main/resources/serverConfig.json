@@ -1,0 +1,39 @@
+{
+  "defaults": {
+    "register": {},
+    "access": {}
+  },
+  "components": [
+    {
+      "id": "poe2-butler-favorite-item",
+      "description": "A favorite item from POE2 butler",
+      "path": "poe2-butler/favorite-item",
+      "schemaRef": "https://nerdhead-lab.github.io/POE2-Trade-Butler/SimplifiedFolder.schema.json",
+      "register": {
+        "authorizationRequired": true,
+        "passwordRequired": "OPTIONAL",
+        "schemaValidation": {
+          "mode": "STRICT",
+          "unknownFields": "REJECT",
+          "coercion": false,
+          "formatChecks": true,
+          "unicodeNormalize": "NFC"
+        },
+        "rateLimit": {
+          "enable": true,
+          "maxRequests": 10,
+          "duration": 60
+        }
+      },
+      "access": {
+        "ownerOnly": false,
+        "rateLimit": {
+          "enable": true,
+          "scope": "user",
+          "maxRequests": 10,
+          "duration": 60
+        }
+      }
+    }
+  ]
+}
