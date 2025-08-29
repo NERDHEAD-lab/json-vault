@@ -2,9 +2,11 @@ package kr.nerdlab.vault.core.schema;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.victools.jsonschema.generator.*;
 import com.github.victools.jsonschema.module.jackson.JacksonModule;
 import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidationModule;
+import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidationOption;
 import com.github.victools.jsonschema.module.swagger2.Swagger2Module;
 import com.networknt.schema.*;
 import kr.nerdlab.vault.core.schema.dialect.JsonSchemaDialect;
@@ -26,13 +28,20 @@ public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
     };
 
     public JsonSchemaFacadeImpl(ObjectMapper objectMapper, JsonSchemaDialect dialect) {
-        SchemaGeneratorConfig config = new SchemaGeneratorConfigBuilder(objectMapper, dialect.victools(), OptionPreset.PLAIN_JSON)
-                .with(Option.DEFINITIONS_FOR_ALL_OBJECTS)
-                .with(Option.DEFINITION_FOR_MAIN_SCHEMA)
-                .with(Option.PLAIN_DEFINITION_KEYS)
+        this.objectMapper = objectMapper;
+        SchemaGeneratorConfig config = new SchemaGeneratorConfigBuilder(dialect.victools(), OptionPreset.PLAIN_JSON)
+                .with(
+                        Option.DEFINITIONS_FOR_ALL_OBJECTS,
+//                        Option.DEFINITION_FOR_MAIN_SCHEMA,
+                        Option.PLAIN_DEFINITION_KEYS
+                )
                 .with(new JacksonModule())
-                .with(new JakartaValidationModule())
+                .with(new JakartaValidationModule(
+                        JakartaValidationOption.NOT_NULLABLE_FIELD_IS_REQUIRED,
+                        JakartaValidationOption.INCLUDE_PATTERN_EXPRESSIONS
+                ))
                 .with(new Swagger2Module())
+                .withObjectMapper(objectMapper)
                 .build();
 
         this.schemaGenerator = new SchemaGenerator(config);
