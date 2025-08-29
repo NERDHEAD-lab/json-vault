@@ -107,10 +107,10 @@ public class ServerConfig {
                         description = "JSON Schema Documentation",
                         url = "https://json-schema.org/"
                 ),
-                format = "uri"
+                format = "uri",
+                pattern = "^(https?|file)://.*"
         )
-        @NotBlank
-        @Pattern(regexp = "^(https?|file)://.*")
+        @NotNull
         private URI schemaRef;
 
         @Valid
