@@ -3,6 +3,8 @@ package kr.nerdlab.vault.core.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonMerge;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import io.swagger.v3.oas.annotations.ExternalDocumentation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -10,6 +12,8 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import kr.nerdlab.vault.core.schema.annotation.SchemaCondition;
+import kr.nerdlab.vault.core.schema.annotation.SchemaProperty;
 import lombok.Data;
 
 import java.net.URI;
@@ -18,6 +22,7 @@ import java.util.List;
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
+@JsonPropertyOrder({"defaults", "components"})
 @Schema(
         title = "Server Configuration",
         description = "Configuration for the JSON Vault server, including default settings and component-specific configurations."
@@ -25,6 +30,13 @@ import java.util.List;
 //@JsonIgnoreProperties(value = {"$schema"})
 public class ServerConfig {
     @Valid
+    @Schema(
+            description = """
+                    Default settings that serve as fallbacks for all components.
+                    If a component does not define certain fields in its own `register` or `access`
+                    configuration, the values from this section will be used instead.
+                    """
+    )
     private Defaults defaults;
     @Valid
     private List<Component> components;
@@ -54,6 +66,7 @@ public class ServerConfig {
     @Data
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonPropertyOrder({"register", "access"})
     @SchemaCondition(
             ifFulFilled = @SchemaProperty(
                     name = "access.ownerOnly",
@@ -69,11 +82,22 @@ public class ServerConfig {
         private RegisterConfig register;
         @Valid
         private AccessConfig access;
+
+        @AssertTrue
+        private boolean isOwnerOnlyRequiresAuth() {
+            if (access == null) return true;
+            if (access.isOwnerOnly()) {
+                if (register == null) return false;
+                return register.isAuthorizationRequired();
+            }
+            return true;
+        }
     }
 
     @Data
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonIgnoreProperties(ignoreUnknown = true)
+    @JsonPropertyOrder({"enabled", "id", "description", "path", "schemaRef", "register", "access"})
     @SchemaCondition(
             ifFulFilled = @SchemaProperty(
                     name = "access.ownerOnly",
@@ -129,16 +153,24 @@ public class ServerConfig {
                 description = """
                         Configuration settings related to data registration.
                         
+                        If this section is omitted or individual fields are not set,
+                        the corresponding values from `defaults.register` will be applied.
+                        
                         For example:
                         - If a component path is `/data/user`,
                           the corresponding registration endpoint is:
                             `POST /data/user`
                         """
         )
+        @JsonMerge
         private RegisterConfig register;
+        @Valid
         @Schema(
                 description = """
                         Configuration settings related to data access.
+                        
+                        If this section is omitted or individual fields are not set,
+                        the corresponding values from `defaults.access` will be applied.
                         
                         For example:
                         - If a component path is `/data/user`,
@@ -147,7 +179,7 @@ public class ServerConfig {
                         
                         """
         )
-        @Valid
+        @JsonMerge
         private AccessConfig access;
 
         @AssertTrue
@@ -159,9 +191,20 @@ public class ServerConfig {
                     || "file".equalsIgnoreCase(scheme);
         }
 
+
+        @AssertTrue
+        private boolean isOwnerOnlyRequiresAuth() {
+            if (access == null) return true;
+            if (access.isOwnerOnly()) {
+                if (register == null) return false;
+                return register.isAuthorizationRequired();
+            }
+            return true;
+        }
     }
 
     @Data
+    @JsonPropertyOrder({"authorizationRequired", "passwordRequired", "rateLimit"})
     public static class RegisterConfig {
         @Schema(
                 description = """
@@ -194,6 +237,7 @@ public class ServerConfig {
     }
 
     @Data
+    @JsonPropertyOrder({"ownerOnly", "rateLimit"})
     public static class AccessConfig {
         @Schema(
                 description = """
@@ -206,6 +250,9 @@ public class ServerConfig {
         )
         private boolean ownerOnly = true;
         @Valid
+        @Schema(
+                description = "Rate limiting configuration for access requests."
+        )
         private RateLimit rateLimit;
     }
 
@@ -214,12 +261,13 @@ public class ServerConfig {
     // @formatter:on
 
     @Data
+    @JsonPropertyOrder({"enabled", "requests", "perSeconds"})
     public static class RateLimit {
         @Schema(
                 description = "Indicates whether rate limiting is enabled for this operation.",
-                requiredMode = Schema.RequiredMode.REQUIRED
+                defaultValue = "false"
         )
-        private boolean enabled;
+        private boolean enabled = false;
         @Schema(
                 description = "The maximum number of requests allowed within the specified time window.",
                 example = "10",

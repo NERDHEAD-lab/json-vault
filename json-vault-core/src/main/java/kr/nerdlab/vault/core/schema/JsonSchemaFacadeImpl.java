@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.victools.jsonschema.generator.*;
 import com.github.victools.jsonschema.module.jackson.JacksonModule;
+import com.github.victools.jsonschema.module.jackson.JacksonOption;
 import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidationModule;
 import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidationOption;
 import com.github.victools.jsonschema.module.swagger2.Swagger2Module;
@@ -45,14 +46,15 @@ public class JsonSchemaFacadeImpl implements JsonSchemaFacade {
 //                        Option.DEFINITION_FOR_MAIN_SCHEMA,
                         Option.PLAIN_DEFINITION_KEYS
                 )
-                .with(new JacksonModule())
+                .with(new JacksonModule(
+                        JacksonOption.RESPECT_JSONPROPERTY_ORDER
+                ))
                 .with(new JakartaValidationModule(
                         JakartaValidationOption.NOT_NULLABLE_FIELD_IS_REQUIRED,
                         JakartaValidationOption.INCLUDE_PATTERN_EXPRESSIONS
                 ))
                 .with(new Swagger2Module())
                 .withObjectMapper(objectMapper);
-
 
         schemaGeneratorConfigBuilder.forTypesInGeneral()
                 .withTypeAttributeOverride(new SchemaConditionAttributeOverride());
