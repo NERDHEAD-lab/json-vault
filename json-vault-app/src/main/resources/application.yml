@@ -4,3 +4,9 @@ server:
 spring:
   application:
     name: json-vault
+  autoconfigure:
+    # TODO: Remove these exclusions when security is implemented
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
