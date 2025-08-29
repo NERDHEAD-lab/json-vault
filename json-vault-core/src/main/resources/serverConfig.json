@@ -21,17 +21,17 @@
         },
         "rateLimit": {
           "enable": true,
-          "maxRequests": 10,
-          "duration": 60
+          "requests": 10,
+          "perSeconds": 60
         }
       },
       "access": {
         "ownerOnly": false,
         "rateLimit": {
-          "enable": true,
+          "enabled": true,
           "scope": "user",
-          "maxRequests": 10,
-          "duration": 60
+          "requests": 10,
+          "perSeconds": 60
         }
       }
     }
