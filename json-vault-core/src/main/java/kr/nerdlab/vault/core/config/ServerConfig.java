@@ -72,6 +72,11 @@ public class ServerConfig {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Component {
         @Schema(
+                description = "Indicates whether this component is active and should be processed by the server.",
+                defaultValue = "true"
+        )
+        private boolean enabled = true;
+        @Schema(
                 description = "A unique identifier for the component",
                 example = "user-data"
         )
@@ -130,6 +135,9 @@ public class ServerConfig {
         private AccessConfig access;
 
         // @formatter:off
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
         public String getId() { return id; }
         public void setId(String id) { this.id = id; }
 

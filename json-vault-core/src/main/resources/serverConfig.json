@@ -5,6 +5,7 @@
   },
   "components": [
     {
+      "enabled": false,
       "id": "poe2-butler-favorite-item",
       "description": "A favorite item from POE2 butler",
       "path": "poe2-butler/favorite-item",
