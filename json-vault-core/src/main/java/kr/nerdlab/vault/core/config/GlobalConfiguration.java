@@ -30,7 +30,7 @@ public class GlobalConfiguration {
 
     @Bean
     public JsonSchemaFacade jsonSchemaFacade(ObjectMapper objectMapper) {
-        return new JsonSchemaFacadeImpl(objectMapper, JsonSchemaDialect.DRAFT_2020_12);
+        return new JsonSchemaFacadeImpl(objectMapper, JsonSchemaDialect.DRAFT_7);
     }
 
     @Value("classpath:serverConfig.json")

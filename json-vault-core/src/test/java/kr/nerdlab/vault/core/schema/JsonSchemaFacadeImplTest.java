@@ -19,7 +19,7 @@ class JsonSchemaFacadeImplTest {
 
     @Test
     void generate_and_validate_ok(@TempDir Path tmp) throws Exception {
-        var facade = new JsonSchemaFacadeImpl(objectMapper, JsonSchemaDialect.DRAFT_2020_12);
+        var facade = new JsonSchemaFacadeImpl(objectMapper, JsonSchemaDialect.DRAFT_7);
 
         JsonNode schema = facade.generateSchema(UserPayload.class);
         File schemaFile = writeSchemaJson(tmp, schema);
